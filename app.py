@@ -37,6 +37,12 @@ def format_price(p: float) -> str:
     return f"${p:.6f}"
 
 
+def format_vol_option(val: float) -> str:
+    if val < 1:
+        return f"{int(val * 1000)} Bin $+"
+    return f"{int(val)} Milyon $+"
+
+
 @st.cache_data(ttl=21600, show_spinner=False)
 def get_cmc_top500(api_key: str):
     url = "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest"
@@ -226,7 +232,7 @@ def render_clean_table(sub_df: pd.DataFrame, max_rows: int = 15, height: int = 4
             "Coin": st.column_config.TextColumn("Coin"),
             "Fiyat": st.column_config.TextColumn("Fiyat"),
             "24s Fiyat (%)": st.column_config.NumberColumn("24s %", format="%+.2f%%"),
-            "24s Hacim (M$)": st.column_config.NumberColumn("24s Hacim", format="%.1f M$"),
+            "24s Hacim (M$)": st.column_config.NumberColumn("24s Hacim", format="%.2f M$"),
             "Hacim Katı": st.column_config.NumberColumn("Hacim Katı", format="%.2fx"),
             "Alım Oranı (%)": st.column_config.ProgressColumn(
                 "Alım Oranı",
@@ -265,9 +271,9 @@ with c_btn:
 with c_vol:
     min_vol_m = st.selectbox(
         "Min. 24s Hacim",
-        options=[1.0, 5.0, 10.0, 25.0],
-        index=1,
-        format_func=lambda x: f"{int(x)} Milyon $+",
+        options=[0.4, 1.0, 5.0, 10.0, 25.0],
+        index=0,
+        format_func=format_vol_option,
         label_visibility="collapsed",
     )
 with c_mode:
@@ -342,7 +348,8 @@ else:
     ].sort_values(by="Hacim Katı", ascending=False)
 
 # --- OZET DURUM ---
-st.caption(f"Son güncelleme: {updated_at} (TSİ) · İncelenen coin: {len(base_df)} (Min. {int(min_vol_m)}M$ hacim)")
+vol_label = f"{int(min_vol_m * 1000)}K$" if min_vol_m < 1 else f"{int(min_vol_m)}M$"
+st.caption(f"Son güncelleme: {updated_at} (TSİ) · İncelenen coin: {len(base_df)} (Min. {vol_label} hacim)")
 
 m1, m2, m3 = st.columns(3)
 m1.metric("🚀 Hacim Patlaması", f"{len(breakout_df)} coin")
